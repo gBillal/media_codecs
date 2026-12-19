@@ -61,7 +61,8 @@ defmodule MediaCodecs.H264.NALU do
       :pps ->
         %__MODULE__{type: :pps, nal_ref_idc: nal_ref_idc, content: PPS.parse(nalu)}
 
-      type when type in [:non_idr, :part_a, :part_b, :part_c, :idr] ->
+      # Data partitions B and C carry a slice_id instead of a slice header
+      type when type in [:non_idr, :part_a, :idr] ->
         %__MODULE__{
           type: type,
           nal_ref_idc: nal_ref_idc,

@@ -7,7 +7,7 @@ defmodule MediaCodecs.H264.NALU.Slice do
 
   alias MediaCodecs.H264.NALU.{PPS, SPS}
 
-  @type ps_callback :: (non_neg_integer() -> binary() | nil)
+  @type ps_callback :: (non_neg_integer() -> SPS.t() | PPS.t() | nil)
 
   @type t :: %__MODULE__{
           first_mb_in_slice: non_neg_integer(),
@@ -19,7 +19,9 @@ defmodule MediaCodecs.H264.NALU.Slice do
           bottom_field_flag: 0 | 1,
           idr_pic_id: non_neg_integer(),
           pic_order_cnt_lsb: non_neg_integer(),
-          delta_pic_order_cnt_bottom: integer()
+          delta_pic_order_cnt_bottom: integer(),
+          delta_pic_order_cnt: [integer()],
+          redundant_pic_cnt: non_neg_integer()
         }
 
   defstruct [
@@ -32,6 +34,8 @@ defmodule MediaCodecs.H264.NALU.Slice do
     :idr_pic_id,
     :pic_order_cnt_lsb,
     :delta_pic_order_cnt_bottom,
+    :delta_pic_order_cnt,
+    :redundant_pic_cnt,
     field_pic_flag: 0
   ]
 
@@ -78,8 +82,11 @@ defmodule MediaCodecs.H264.NALU.Slice do
           {nil, data}
         end
 
-      {pic_order_cnt_lsb, delta_pic_order_cnt_bottom, _data} =
+      {pic_order_cnt_lsb, delta_pic_order_cnt_bottom, data} =
         pic_order_cnt_lsb(data, field_pic_flag, sps, pps)
+
+      {delta_pic_order_cnt, data} = delta_pic_order_cnt(data, field_pic_flag, sps, pps)
+      {redundant_pic_cnt, _data} = redundant_pic_cnt(data, pps)
 
       %__MODULE__{
         slice
@@ -89,7 +96,9 @@ defmodule MediaCodecs.H264.NALU.Slice do
           bottom_field_flag: bottom_field_flag,
           idr_pic_id: idr_pic_id,
           pic_order_cnt_lsb: pic_order_cnt_lsb,
-          delta_pic_order_cnt_bottom: delta_pic_order_cnt_bottom
+          delta_pic_order_cnt_bottom: delta_pic_order_cnt_bottom,
+          delta_pic_order_cnt: delta_pic_order_cnt,
+          redundant_pic_cnt: redundant_pic_cnt
       }
     end
   end
@@ -126,7 +135,28 @@ defmodule MediaCodecs.H264.NALU.Slice do
 
   defp pic_order_cnt_lsb(data, _field_pic_flag, _sps, _pps), do: {0, 0, data}
 
-  defp get_ps(_pps_id, ps) when is_binary(ps), do: ps
+  defp delta_pic_order_cnt(
+         data,
+         field_pic_flag,
+         %{pic_order_cnt_type: 1, delta_pic_order_always_zero_flag: 0},
+         pps
+       ) do
+    {delta_0, data} = exp_golomb_int(data)
+
+    if pps.bottom_field_pic_order_in_frame_present_flag == 1 and field_pic_flag == 0 do
+      {delta_1, data} = exp_golomb_int(data)
+      {[delta_0, delta_1], data}
+    else
+      {[delta_0, 0], data}
+    end
+  end
+
+  defp delta_pic_order_cnt(data, _field_pic_flag, _sps, _pps), do: {[0, 0], data}
+
+  defp redundant_pic_cnt(data, %{redundant_pic_cnt_present_flag: 1}), do: exp_golomb_uint(data)
+  defp redundant_pic_cnt(data, _pps), do: {0, data}
+
+  defp get_ps(_pps_id, ps) when is_struct(ps), do: ps
   defp get_ps(pps_id, ps) when is_function(ps, 1), do: ps.(pps_id)
   defp get_ps(_pps_id, _ps), do: nil
 end
