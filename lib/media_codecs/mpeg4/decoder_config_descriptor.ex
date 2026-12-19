@@ -58,8 +58,7 @@ defmodule MediaCodecs.MPEG4.DecoderConfigDescriptor do
       base128_varint_encode(13 + byte_size(decoder_specific_config)) <>
       <<descriptor.object_type_indication, descriptor.stream_type::6,
         bool_to_int(descriptor.up_stream)::1, 1::1, descriptor.buffer_size_db::24,
-        descriptor.max_bitrate::32,
-        descriptor.avg_bitrate::32>> <>
+        descriptor.max_bitrate::32, descriptor.avg_bitrate::32>> <>
       serialize_decoder_specific_info(descriptor.decoder_specific_info)
   end
 
