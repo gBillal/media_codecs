@@ -33,7 +33,7 @@ defmodule MediaCodecs.H265.NALU.SPS.ProfileTierLevel do
 
     if level_present? do
       <<level_idc::8, rest::binary>> = rest
-      {%__MODULE__{result | level_idc: level_idc}, rest}
+      {%{result | level_idc: level_idc}, rest}
     else
       {result, rest}
     end
@@ -46,7 +46,7 @@ defmodule MediaCodecs.H265.NALU.SPS.ProfileTierLevel do
            frame_only_constraint_flag::1, _reserved_44bits::44, rest::binary>>,
          res
        ) do
-    res = %__MODULE__{
+    res = %{
       res
       | profile_space: profile_space,
         tier_flag: tier_flag,

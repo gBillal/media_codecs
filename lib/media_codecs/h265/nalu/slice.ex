@@ -111,7 +111,7 @@ defmodule MediaCodecs.H265.NALU.Slice do
         {0, data}
       end
 
-    %__MODULE__{
+    %{
       slice
       | slice_type: slice_type,
         pic_output_flag: pic_output_flag,
